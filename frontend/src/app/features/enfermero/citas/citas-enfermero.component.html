@@ -95,7 +95,7 @@
                 <small class="cell-hora">{{ formatearHora(c.fechaHora) }}</small>
               </td>
               <td class="cell-nombre">{{ c.pacienteNombre }}</td>
-              <td>Dr. {{ c.medicoNombre }}</td>
+              <td>{{ formatearMedico(c.medicoNombre) }}</td>
               <td class="cell-desc">{{ c.especialidadNombre }}</td>
               <td>
                 <span class="estado-badge"
@@ -107,17 +107,28 @@
                 </span>
               </td>
               <td>
-                <span class="estado-badge"
-                      [class.badge-activo]="c.tieneTriaje"
-                      [class.badge-pendiente]="!c.tieneTriaje">
-                  {{ c.tieneTriaje ? 'Registrado' : 'Pendiente' }}
-                </span>
+                @if (c.tieneTriaje) {
+                  <span class="estado-badge badge-activo">Registrado</span>
+                } @else if (esTriajeNoAplica(c)) {
+                  <span class="estado-badge badge-neutro">No aplica</span>
+                } @else {
+                  <span class="estado-badge badge-pendiente">Pendiente</span>
+                }
               </td>
               <td>
-                <a class="btn btn-triaje" routerLink="/triaje">
-                  <span class="material-icons-outlined">monitor_heart</span>
-                  Ir a triaje
-                </a>
+                @if (c.tieneTriaje) {
+                  <a class="btn btn-triaje" routerLink="/triaje">
+                    <span class="material-icons-outlined">visibility</span>
+                    Ver triaje
+                  </a>
+                } @else if (puedeIrATriaje(c)) {
+                  <a class="btn btn-triaje" routerLink="/triaje">
+                    <span class="material-icons-outlined">monitor_heart</span>
+                    Ir a triaje
+                  </a>
+                } @else {
+                  <span class="accion-no-aplica">No aplica</span>
+                }
               </td>
             </tr>
           }

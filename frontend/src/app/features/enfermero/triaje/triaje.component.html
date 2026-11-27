@@ -100,9 +100,12 @@
                 <div class="actions">
                   @if (cita.estadoTriaje === 'REGISTRADO') {
                     <button class="btn btn-outline btn-sm" (click)="abrirModal(cita)">
-                      Ver / Editar triaje
+                      <span class="material-icons-outlined" style="font-size: 1rem;">
+                        {{ puedeEditarTriaje(cita) ? 'edit_note' : 'visibility' }}
+                      </span>
+                      {{ puedeEditarTriaje(cita) ? 'Ver / Editar triaje' : 'Ver triaje' }}
                     </button>
-                  } @else if ((cita.estado === 'Reservada' || cita.estado === 'Reprogramada') && esCitaDeHoy(cita.fechaHora)) {
+                  } @else if (puedeRegistrarTriaje(cita)) {
                     <button class="btn btn-primary btn-sm" (click)="abrirModal(cita)">
                       Registrar triaje
                     </button>
@@ -122,11 +125,21 @@
       <div class="modal-content modal-lg">
         <div class="modal-header">
           <div class="modal-title-group">
-            <span class="material-icons-outlined title-icon">{{ selectedCita()?.triaje ? 'edit_document' : 'monitor_heart' }}</span>
+            <span class="material-icons-outlined title-icon">
+              {{ esModoLectura() ? 'visibility' : (selectedCita()?.triaje ? 'edit_document' : 'monitor_heart') }}
+            </span>
             <div>
-              <h2>{{ selectedCita()?.triaje ? 'Editar triaje' : 'Registrar triaje' }}</h2>
+              <h2>
+                {{ esModoLectura() ? 'Detalle de triaje' : (selectedCita()?.triaje ? 'Editar triaje' : 'Registrar triaje') }}
+              </h2>
               <p class="modal-subtitle">
-                {{ selectedCita()?.triaje ? 'Actualiza los signos vitales registrados para este paciente.' : 'Registra los signos vitales del paciente antes de su atención médica.' }}
+                @if (esModoLectura()) {
+                  Consulta de signos vitales registrados para esta cita.
+                } @else if (selectedCita()?.triaje) {
+                  Actualiza los signos vitales registrados para este paciente.
+                } @else {
+                  Registra los signos vitales del paciente antes de su atención médica.
+                }
               </p>
             </div>
           </div>
@@ -136,6 +149,16 @@
         </div>
         
         <div class="modal-body">
+          @if (esModoLectura()) {
+            <div class="readonly-banner">
+              <span class="material-icons-outlined">lock_clock</span>
+              <div>
+                <strong>Registro histórico de solo lectura:</strong>
+                la cita {{ selectedCita()?.estado === 'Atendida' ? 'ya fue atendida' : 'no corresponde a una cita activa del día de hoy' }}, por lo que sus signos vitales no pueden modificarse.
+              </div>
+            </div>
+          }
+
           <div class="paciente-summary">
             <div class="summary-col">
               <span class="summary-label">Paciente</span>
@@ -153,6 +176,12 @@
               <span class="summary-label">Especialidad</span>
               <span class="summary-value">{{ selectedCita()?.especialidadNombre }}</span>
             </div>
+            @if (selectedCita()?.triaje?.fechaRegistro) {
+              <div class="summary-col">
+                <span class="summary-label">Fecha registro triaje</span>
+                <span class="summary-value">{{ selectedCita()!.triaje!.fechaRegistro | date:'dd/MM/yyyy HH:mm' }}</span>
+              </div>
+            }
           </div>
 
           <form [formGroup]="triajeForm" class="triaje-form">
@@ -260,17 +289,21 @@
           }
         </div>
         <div class="modal-footer">
-          <button class="btn btn-outline" (click)="cerrarModal()" [disabled]="guardando()">Cancelar</button>
-          
-          <button class="btn btn-primary btn-with-icon" 
-                  [disabled]="triajeForm.invalid || guardando()" 
-                  (click)="guardarTriaje()">
-            @if (guardando()) {
-              <span class="spinner-small"></span> {{ selectedCita()?.triaje ? 'Actualizando...' : 'Enviando...' }}
-            } @else {
-              {{ selectedCita()?.triaje ? 'Actualizar triaje' : 'Registrar triaje' }}
-            }
+          <button class="btn btn-outline" (click)="cerrarModal()" [disabled]="guardando()">
+            {{ esModoLectura() ? 'Cerrar' : 'Cancelar' }}
           </button>
+          
+          @if (!esModoLectura()) {
+            <button class="btn btn-primary btn-with-icon" 
+                    [disabled]="triajeForm.invalid || guardando()" 
+                    (click)="guardarTriaje()">
+              @if (guardando()) {
+                <span class="spinner-small"></span> {{ selectedCita()?.triaje ? 'Actualizando...' : 'Enviando...' }}
+              } @else {
+                {{ selectedCita()?.triaje ? 'Actualizar triaje' : 'Registrar triaje' }}
+              }
+            </button>
+          }
         </div>
       </div>
     </div>

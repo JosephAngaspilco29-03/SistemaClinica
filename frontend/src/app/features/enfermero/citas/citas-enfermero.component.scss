@@ -101,3 +101,5 @@ $radius-lg: 14px;
 .badge-activo { background: $green-lt; color: $green; }
 .badge-pendiente { background: $amber-lt; color: $amber; }
 .badge-inactivo { background: $red-lt; color: $red; }
+.badge-neutro { background: #f1f5f9; color: $text-2; }
+.accion-no-aplica { font-size: 0.8rem; color: $text-3; font-weight: 500; }

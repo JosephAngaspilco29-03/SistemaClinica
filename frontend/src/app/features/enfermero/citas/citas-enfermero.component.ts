@@ -95,5 +95,21 @@ export class CitasEnfermeroComponent implements OnInit {
     const hora = (fechaHora ?? '').split('T')[1] ?? '';
     return hora.substring(0, 5) || '—';
   }
+
+  formatearMedico(nombre: string): string {
+    const limpio = (nombre ?? '').trim();
+    if (!limpio) return '—';
+    if (/^dra?\.\s/i.test(limpio)) return limpio;
+    return `Dr(a). ${limpio}`;
+  }
+
+  esTriajeNoAplica(c: CitaEnfermeroItem): boolean {
+    return !c.tieneTriaje && (c.estado === 'Cancelada' || c.estado === 'Atendida' || c.estado === 'Ausente');
+  }
+
+  puedeIrATriaje(c: CitaEnfermeroItem): boolean {
+    if (c.tieneTriaje) return true;
+    return c.estado === 'Reservada' || c.estado === 'Reprogramada';
+  }
 }
 

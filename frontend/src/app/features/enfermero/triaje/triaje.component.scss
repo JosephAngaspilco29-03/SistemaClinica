@@ -356,6 +356,26 @@
   background: #f8fafc;
 }
 
+.readonly-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.25rem;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #64748b;
+  border-radius: 8px;
+  color: #334155;
+  font-size: 0.86rem;
+
+  .material-icons-outlined {
+    color: #475569;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+}
+
 .paciente-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

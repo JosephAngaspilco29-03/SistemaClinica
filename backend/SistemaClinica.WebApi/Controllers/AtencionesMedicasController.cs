@@ -36,13 +36,21 @@ public class AtencionesMedicasController : ControllerBase
     }
 
     // GET /api/AtencionesMedicas/{id}
+    // Solo permite consultar si la atención pertenece al médico autenticado
     [HttpGet("{id}")]
     public async Task<IActionResult> ObtenerPorId(int id)
     {
+        var medicoIdStr = User.FindFirstValue("MedicoId");
+        if (!int.TryParse(medicoIdStr, out var medicoId))
+            return Forbid();
+
         var atencion = await _atencionMedicaService.ObtenerPorIdAsync(id);
 
         if (atencion == null)
             return NotFound(new { mensaje = "Atención médica no encontrada." });
+
+        if (atencion.MedicoId != medicoId)
+            return Forbid();
 
         return Ok(atencion);
     }

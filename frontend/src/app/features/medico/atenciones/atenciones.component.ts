@@ -110,7 +110,43 @@ export class AtencionesComponent implements OnInit {
   }
 
   esCitaFutura(fechaIso: string): boolean {
-    return new Date(fechaIso) > new Date();
+    return !this.esCitaDeHoy(fechaIso) && new Date(fechaIso) > new Date();
+  }
+
+  esCitaHistorica(cita: CitaExtendida): boolean {
+    if (cita.estado === 'Atendida' || cita.estado === 'Cancelada' || !!cita.atencion) {
+      return true;
+    }
+    return !this.esCitaDeHoy(cita.fechaHora) && new Date(cita.fechaHora) < new Date();
+  }
+
+  getPeriodoBadge(cita: CitaExtendida): { label: string; clase: string; icon: string } {
+    if (this.esCitaDeHoy(cita.fechaHora)) {
+      return { label: 'Hoy', clase: 'periodo-hoy', icon: 'today' };
+    }
+    if (this.esCitaFutura(cita.fechaHora)) {
+      return { label: 'Futura', clase: 'periodo-futura', icon: 'event_upcoming' };
+    }
+    return { label: 'Histórica', clase: 'periodo-historica', icon: 'history' };
+  }
+
+  getEstadoUnificado(cita: CitaExtendida): { label: string; clase: string } {
+    if (cita.atencion || cita.estado === 'Atendida') {
+      return { label: 'Atendida', clase: 'badge-success' };
+    }
+    if (cita.estado === 'Cancelada') {
+      return { label: 'Cancelada', clase: 'badge-danger' };
+    }
+    if (this.puedeAtender(cita)) {
+      return { label: 'Lista para atender', clase: 'badge-primary' };
+    }
+    if (cita.estado === 'Reprogramada') {
+      return { label: 'Reprogramada', clase: 'badge-info' };
+    }
+    if (!this.esCitaDeHoy(cita.fechaHora) && !this.esCitaFutura(cita.fechaHora)) {
+      return { label: 'No atendida', clase: 'badge-secondary' };
+    }
+    return { label: cita.estado || 'Reservada', clase: 'badge-primary' };
   }
 
   formatTimeUi(fechaHoraIso: string): string {

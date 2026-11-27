@@ -37,7 +37,10 @@ export class TriajeComponent implements OnInit {
 
     let filtradas = lista;
     if (filtro === 'Pendientes') {
-      filtradas = lista.filter(c => c.estadoTriaje === 'PENDIENTE' && c.estado !== 'Cancelada');
+      filtradas = lista.filter(c =>
+        c.estadoTriaje === 'PENDIENTE' &&
+        (c.estado === 'Reservada' || c.estado === 'Reprogramada')
+      );
     } else if (filtro === 'Con triaje') {
       filtradas = lista.filter(c => c.estadoTriaje === 'REGISTRADO');
     }
@@ -47,6 +50,7 @@ export class TriajeComponent implements OnInit {
 
   showModal = signal<boolean>(false);
   selectedCita = signal<CitaTriaje | null>(null);
+  esModoLectura = signal<boolean>(false);
   guardando = signal<boolean>(false);
   errorOperacion = signal<string | null>(null);
   mensajeExito = signal<string | null>(null);
@@ -96,9 +100,32 @@ export class TriajeComponent implements OnInit {
     this.filtroActual.set(filtro);
   }
 
+  puedeRegistrarTriaje(cita: CitaTriaje): boolean {
+    return (
+      cita.estadoTriaje === 'PENDIENTE' &&
+      (cita.estado === 'Reservada' || cita.estado === 'Reprogramada') &&
+      this.esCitaDeHoy(cita.fechaHora)
+    );
+  }
+
+  puedeEditarTriaje(cita: CitaTriaje): boolean {
+    return (
+      cita.estadoTriaje === 'REGISTRADO' &&
+      (cita.estado === 'Reservada' || cita.estado === 'Reprogramada') &&
+      this.esCitaDeHoy(cita.fechaHora)
+    );
+  }
+
   abrirModal(cita: CitaTriaje) {
+    if (!cita.triaje && !this.puedeRegistrarTriaje(cita)) {
+      return;
+    }
+
     this.selectedCita.set(cita);
     this.errorOperacion.set(null);
+
+    const soloLectura = !!cita.triaje && !this.puedeEditarTriaje(cita);
+    this.esModoLectura.set(soloLectura);
     
     if (cita.triaje) {
       this.triajeForm.patchValue({
@@ -122,6 +149,12 @@ export class TriajeComponent implements OnInit {
       });
     }
 
+    if (soloLectura) {
+      this.triajeForm.disable();
+    } else {
+      this.triajeForm.enable();
+    }
+
     this.showModal.set(true);
   }
 
@@ -129,16 +162,28 @@ export class TriajeComponent implements OnInit {
     if (this.guardando()) return;
     this.showModal.set(false);
     this.selectedCita.set(null);
+    this.esModoLectura.set(false);
+    this.triajeForm.enable();
   }
 
   guardarTriaje() {
-    if (this.triajeForm.invalid || !this.selectedCita()) return;
+    const cita = this.selectedCita();
+    if (!cita || this.esModoLectura() || this.triajeForm.invalid) return;
+
+    if (cita.triaje && !this.puedeEditarTriaje(cita)) {
+      this.errorOperacion.set('No se puede modificar un triaje histórico o de una cita ya atendida.');
+      return;
+    }
+
+    if (!cita.triaje && !this.puedeRegistrarTriaje(cita)) {
+      this.errorOperacion.set('No se puede registrar triaje para esta cita.');
+      return;
+    }
 
     this.guardando.set(true);
     this.errorOperacion.set(null);
 
-    const cita = this.selectedCita()!;
-    const formValues = this.triajeForm.value;
+    const formValues = this.triajeForm.getRawValue();
 
     if (cita.triaje) {
       const dto: ActualizarTriajeDto = {

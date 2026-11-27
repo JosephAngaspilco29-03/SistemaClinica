@@ -17,9 +17,33 @@ export class HeaderComponent {
   private router = inject(Router);
 
   get user() { return this.authService.currentUser(); }
-  get userName() { return this.user?.nombreUsuario || 'Usuario'; }
-  get userRole() { return this.user?.rol || ''; }
-  get userInitials() { return this.userName.substring(0, 2).toUpperCase(); }
+
+  get userName(): string {
+    const u = this.user;
+    if (!u) return 'Usuario';
+    return u.nombreCompleto?.trim() || u.nombreUsuario || 'Usuario';
+  }
+
+  get userRole(): string {
+    const u = this.user;
+    if (!u) return '';
+    if (u.rol === 'Medico' && u.especialidad?.trim()) {
+      return `Médico · ${u.especialidad.trim()}`;
+    }
+    return u.rol || '';
+  }
+
+  get userInitials(): string {
+    const u = this.user;
+    const raw = (u?.nombreCompleto?.trim() || u?.nombreUsuario?.trim() || 'US')
+      .replace(/^dr(a)?\.\s*/i, '')
+      .trim();
+    const partes = raw.split(/\s+/).filter(Boolean);
+    if (partes.length >= 2) {
+      return (partes[0][0] + partes[1][0]).toUpperCase();
+    }
+    return (raw || 'US').substring(0, 2).toUpperCase();
+  }
 
   logout() {
     this.authService.logout().subscribe(() => {

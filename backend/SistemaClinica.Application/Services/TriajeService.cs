@@ -115,6 +115,22 @@ public class TriajeService : ITriajeService
         if (triaje == null)
             return false;
 
+        var cita = await _citaRepository.ObtenerPorIdAsync(triaje.CitaId);
+        if (cita == null)
+            throw new InvalidOperationException("La cita asociada al triaje no existe.");
+
+        if (cita.Estado == "Cancelada")
+            throw new InvalidOperationException("No se puede modificar el triaje de una cita cancelada.");
+
+        if (cita.Estado == "Atendida")
+            throw new InvalidOperationException("No se puede modificar el triaje de una cita que ya fue atendida.");
+
+        if (cita.Estado != "Reservada" && cita.Estado != "Reprogramada")
+            throw new InvalidOperationException("El estado de la cita no permite modificar el triaje.");
+
+        if (cita.FechaHora.Date != DateTime.Now.Date)
+            throw new InvalidOperationException("No se puede modificar un triaje histórico. Solo se permite editar triajes de citas del día actual antes de su atención médica.");
+
         ValidarSignosVitales(
             dto.PresionSistolica,
             dto.PresionDiastolica,

@@ -170,7 +170,7 @@
                       @if (atencion.medicoNombre) {
                         <span class="medico-badge">
                           <span class="material-icons-outlined">medical_services</span>
-                          Dr. {{ atencion.medicoNombre }}
+                          {{ formatearMedico(atencion.medicoNombre) }}
                         </span>
                       }
                     </div>

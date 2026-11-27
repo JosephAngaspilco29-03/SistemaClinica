@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,10 +15,12 @@ namespace SistemaClinica.WebApi.Controllers;
 public class TriajesController : ControllerBase
 {
     private readonly ITriajeService _triajeService;
+    private readonly ICitaService _citaService;
 
-    public TriajesController(ITriajeService triajeService)
+    public TriajesController(ITriajeService triajeService, ICitaService citaService)
     {
         _triajeService = triajeService;
+        _citaService = citaService;
     }
 
     // GET /api/Triajes
@@ -25,6 +29,24 @@ public class TriajesController : ControllerBase
     public async Task<IActionResult> ObtenerTodos()
     {
         var resultado = await _triajeService.ObtenerTodosAsync();
+        var rol = User.FindFirstValue(ClaimTypes.Role);
+
+        if (rol == "Medico")
+        {
+            var medicoIdStr = User.FindFirstValue("MedicoId");
+            if (!int.TryParse(medicoIdStr, out var medicoId))
+                return Forbid();
+
+            var citas = await _citaService.ObtenerTodasAsync();
+            var citasDelMedico = citas
+                .Where(c => c.MedicoId == medicoId)
+                .Select(c => c.Id)
+                .ToHashSet();
+
+            var filtrados = resultado.Where(t => citasDelMedico.Contains(t.CitaId)).ToList();
+            return Ok(filtrados);
+        }
+
         return Ok(resultado);
     }
 
@@ -38,6 +60,18 @@ public class TriajesController : ControllerBase
         if (triaje == null)
             return NotFound(new { mensaje = "Triaje no encontrado." });
 
+        var rol = User.FindFirstValue(ClaimTypes.Role);
+        if (rol == "Medico")
+        {
+            var medicoIdStr = User.FindFirstValue("MedicoId");
+            if (!int.TryParse(medicoIdStr, out var medicoId))
+                return Forbid();
+
+            var cita = await _citaService.ObtenerPorIdAsync(triaje.CitaId);
+            if (cita == null || cita.MedicoId != medicoId)
+                return Forbid();
+        }
+
         return Ok(triaje);
     }
 
@@ -46,6 +80,18 @@ public class TriajesController : ControllerBase
     [Authorize(Roles = "Enfermero,Medico")]
     public async Task<IActionResult> ObtenerPorCitaId(int citaId)
     {
+        var rol = User.FindFirstValue(ClaimTypes.Role);
+        if (rol == "Medico")
+        {
+            var medicoIdStr = User.FindFirstValue("MedicoId");
+            if (!int.TryParse(medicoIdStr, out var medicoId))
+                return Forbid();
+
+            var cita = await _citaService.ObtenerPorIdAsync(citaId);
+            if (cita == null || cita.MedicoId != medicoId)
+                return Forbid();
+        }
+
         var triaje = await _triajeService.ObtenerPorCitaIdAsync(citaId);
 
         if (triaje == null)

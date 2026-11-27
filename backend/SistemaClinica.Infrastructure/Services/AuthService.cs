@@ -54,14 +54,16 @@ public class AuthService : IAuthService
         if (resultado == PasswordVerificationResult.Failed)
             return null;
 
-        return new UsuarioAutenticadoDto
-        {
-            Id = usuario.Id,
-            NombreUsuario = usuario.NombreUsuario,
-            Rol = usuario.Rol,
-            PacienteId = usuario.PacienteId,
-            MedicoId = usuario.MedicoId
-        };
+        return MapearUsuarioAutenticado(usuario);
+    }
+
+    public async Task<UsuarioAutenticadoDto?> ObtenerUsuarioAutenticadoAsync(int usuarioId)
+    {
+        var usuario = await _usuarioRepository.ObtenerPorIdAsync(usuarioId);
+        if (usuario == null || !usuario.Activo)
+            return null;
+
+        return MapearUsuarioAutenticado(usuario);
     }
 
     public async Task<UsuarioDto> CrearUsuarioAsync(CrearUsuarioDto dto)
@@ -194,6 +196,79 @@ public class AuthService : IAuthService
         await _usuarioRepository.ActualizarPasswordHashAsync(usuario, nuevoHash);
 
         return true;
+    }
+
+    private static UsuarioAutenticadoDto MapearUsuarioAutenticado(Usuario usuario)
+    {
+        string? nombreCompleto = null;
+        string? especialidad = null;
+
+        if (usuario.Medico != null)
+        {
+            var nombres = usuario.Medico.Nombres?.Trim() ?? string.Empty;
+            var apellidos = usuario.Medico.Apellidos?.Trim() ?? string.Empty;
+            var nombreBase = $"{nombres} {apellidos}".Trim();
+
+            if (!string.IsNullOrEmpty(nombreBase))
+            {
+                if (nombreBase.StartsWith("Dr.", StringComparison.OrdinalIgnoreCase) ||
+                    nombreBase.StartsWith("Dra.", StringComparison.OrdinalIgnoreCase))
+                {
+                    nombreCompleto = nombreBase;
+                }
+                else
+                {
+                    var primerNombre = nombres.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
+                    var prefijo = primerNombre.EndsWith("a", StringComparison.OrdinalIgnoreCase) ||
+                                  primerNombre.EndsWith("á", StringComparison.OrdinalIgnoreCase)
+                        ? "Dra."
+                        : "Dr.";
+                    nombreCompleto = $"{prefijo} {nombreBase}";
+                }
+            }
+
+            if (usuario.Medico.MedicoEspecialidades != null && usuario.Medico.MedicoEspecialidades.Count > 0)
+            {
+                var nombresEsp = usuario.Medico.MedicoEspecialidades
+                    .Where(me => me.Especialidad != null && me.Especialidad.Activo)
+                    .Select(me => me.Especialidad.Nombre)
+                    .OrderBy(n => n)
+                    .ToList();
+
+                if (nombresEsp.Count == 0)
+                {
+                    nombresEsp = usuario.Medico.MedicoEspecialidades
+                        .Where(me => me.Especialidad != null)
+                        .Select(me => me.Especialidad.Nombre)
+                        .OrderBy(n => n)
+                        .ToList();
+                }
+
+                if (nombresEsp.Count > 0)
+                {
+                    especialidad = string.Join(", ", nombresEsp);
+                }
+            }
+        }
+        else if (usuario.Paciente != null)
+        {
+            var nombrePac = $"{usuario.Paciente.Nombres?.Trim()} {usuario.Paciente.Apellidos?.Trim()}".Trim();
+            if (!string.IsNullOrEmpty(nombrePac))
+            {
+                nombreCompleto = nombrePac;
+            }
+        }
+
+        return new UsuarioAutenticadoDto
+        {
+            Id = usuario.Id,
+            NombreUsuario = usuario.NombreUsuario,
+            Rol = usuario.Rol,
+            PacienteId = usuario.PacienteId,
+            MedicoId = usuario.MedicoId,
+            NombreCompleto = nombreCompleto,
+            Especialidad = especialidad
+        };
     }
 
     private static UsuarioDto MapearADto(Usuario usuario)

@@ -32,8 +32,63 @@ export class DashboardComponent implements OnInit {
   private triajeService = inject(TriajeService);
   private especialidadService = inject(EspecialidadService);
 
-  get userName() { return this.authService.currentUser()?.nombreUsuario || 'Usuario'; }
   userRole = computed(() => this.authService.currentUser()?.rol || '');
+  nombreMedicoReal = signal<string | null>(null);
+  nombrePacienteReal = signal<string | null>(null);
+  sexoPaciente = signal<string | null>(null);
+
+  displayName = computed(() => {
+    const u = this.authService.currentUser();
+    const rol = u?.rol;
+    if (rol === 'Medico') {
+      return this.nombreMedicoReal() || u?.nombreCompleto?.trim() || u?.nombreUsuario || 'Médico';
+    }
+    if (rol === 'Paciente') {
+      return this.nombrePacienteReal() || u?.nombreCompleto?.trim() || u?.nombreUsuario || 'Paciente';
+    }
+    return u?.nombreCompleto?.trim() || u?.nombreUsuario || 'Usuario';
+  });
+
+  saludoTitulo = computed(() => {
+    const rol = this.userRole();
+    const nombre = this.displayName();
+    if (rol === 'Medico') {
+      const esDoctora = /^dra\./i.test(nombre);
+      return `${esDoctora ? 'Bienvenida' : 'Bienvenido'}, ${nombre}`;
+    }
+    if (rol === 'Paciente') {
+      const sexo = (this.sexoPaciente() ?? '').trim().toUpperCase();
+      if (sexo === 'F' || sexo.startsWith('FEM')) {
+        return `Bienvenida, ${nombre}`;
+      }
+      if (sexo === 'M' || sexo.startsWith('MASC')) {
+        return `Bienvenido, ${nombre}`;
+      }
+      return `Bienvenido(a), ${nombre}`;
+    }
+    return `Bienvenido(a), ${nombre}`;
+  });
+
+  saludoSubtitulo = computed(() => {
+    const rol = this.userRole();
+    if (rol === 'Medico') {
+      const esp = this.miEspecialidad() || this.authService.currentUser()?.especialidad?.trim();
+      if (esp && esp !== 'Sin asignar') {
+        return `Especialidad: ${esp} · Aquí tienes el resumen de tu actividad médica para el día de hoy.`;
+      }
+      return 'Aquí tienes el resumen de tu actividad médica para el día de hoy.';
+    }
+    if (rol === 'Paciente') {
+      return 'Aquí tienes el resumen de tus citas médicas y atenciones registradas.';
+    }
+    if (rol === 'Enfermero') {
+      return 'Panel de enfermería · Aquí tienes el resumen de citas del día y triajes pendientes.';
+    }
+    if (rol === 'Administrador') {
+      return 'Panel de administración · Aquí tienes el resumen general de la actividad clínica del sistema.';
+    }
+    return 'Aquí tienes un resumen de tu actividad para el día de hoy.';
+  });
 
   // Estado del Dashboard Administrador
   cargandoAdmin = signal(false);
@@ -185,6 +240,15 @@ export class DashboardComponent implements OnInit {
         const espNombres = (medico.especialidades ?? []).map(e => e.nombre).join(', ');
         this.miEspecialidad.set(espNombres || 'Sin asignar');
 
+        const nombreProfesional = this.authService.formatearNombreProfesionalMedico(medico.nombres, medico.apellidos);
+        if (nombreProfesional) {
+          this.nombreMedicoReal.set(nombreProfesional);
+          this.authService.actualizarDatosPerfil({
+            nombreCompleto: nombreProfesional,
+            especialidad: espNombres || null
+          });
+        }
+
         // Próximas citas reales del médico (fecha >= hoy y activas)
         const proximas = pendientes
           .filter(c => this.extraerFecha(c.fechaHora) >= hoyStr)
@@ -295,6 +359,13 @@ export class DashboardComponent implements OnInit {
         this.atencionesHistorialPaciente.set((historial.atenciones ?? []).length);
         this.especialidadesDisponiblesPaciente.set(especialidades.filter(e => e.activo).length);
         this.medicosDisponiblesPaciente.set(medicos.filter(m => m.activo).length);
+
+        const nombrePac = (historial.pacienteNombre ?? '').trim();
+        if (nombrePac) {
+          this.nombrePacienteReal.set(nombrePac);
+          this.authService.actualizarDatosPerfil({ nombreCompleto: nombrePac });
+        }
+        this.sexoPaciente.set(historial.sexo ?? null);
 
         this.pacienteCargado.set(true);
         this.cargandoPaciente.set(false);

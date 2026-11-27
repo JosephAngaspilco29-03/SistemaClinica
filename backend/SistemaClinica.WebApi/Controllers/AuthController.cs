@@ -85,17 +85,24 @@ public class AuthController : ControllerBase
     // GET /api/Auth/me
     [HttpGet("me")]
     [Authorize]
-    public IActionResult Me()
+    public async Task<IActionResult> Me()
     {
         var idStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (int.TryParse(idStr, out var id) && id > 0)
+        {
+            var usuarioActual = await _authService.ObtenerUsuarioAutenticadoAsync(id);
+            if (usuarioActual != null)
+                return Ok(usuarioActual);
+        }
+
         var nombreUsuario = User.FindFirstValue(ClaimTypes.Name);
         var rol = User.FindFirstValue(ClaimTypes.Role);
         var pacienteIdStr = User.FindFirstValue("PacienteId");
         var medicoIdStr = User.FindFirstValue("MedicoId");
 
-        return Ok(new
+        return Ok(new UsuarioAutenticadoDto
         {
-            Id = int.TryParse(idStr, out var id) ? id : 0,
+            Id = int.TryParse(idStr, out var fallbackId) ? fallbackId : 0,
             NombreUsuario = nombreUsuario ?? string.Empty,
             Rol = rol ?? string.Empty,
             PacienteId = int.TryParse(pacienteIdStr, out var pId) ? (int?)pId : null,

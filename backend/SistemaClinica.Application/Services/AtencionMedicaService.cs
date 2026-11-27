@@ -141,6 +141,10 @@ public class AtencionMedicaService : IAtencionMedicaService
 
     private static AtencionMedicaDto MapearADto(AtencionMedica atencion)
     {
+        var motivoConsulta = !string.IsNullOrWhiteSpace(atencion.MotivoConsulta)
+            ? atencion.MotivoConsulta.Trim()
+            : (atencion.Cita?.MotivoConsulta?.Trim() ?? string.Empty);
+
         return new AtencionMedicaDto
         {
             Id = atencion.Id,
@@ -150,7 +154,7 @@ public class AtencionMedicaService : IAtencionMedicaService
             MedicoId = atencion.MedicoId,
             MedicoNombre = $"{atencion.Medico.Nombres} {atencion.Medico.Apellidos}",
             FechaAtencion = atencion.FechaAtencion,
-            MotivoConsulta = atencion.MotivoConsulta,
+            MotivoConsulta = motivoConsulta,
             Anamnesis = atencion.Anamnesis,
             ExamenFisico = atencion.ExamenFisico,
             Indicaciones = atencion.Indicaciones,

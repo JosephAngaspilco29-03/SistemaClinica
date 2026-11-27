@@ -45,9 +45,6 @@ public class HistorialClinicoService : IHistorialClinicoService
     public async Task<HistorialClinicoDto?> ObtenerPorPacienteIdParaMedicoAsync(
         int pacienteId, int medicoId)
     {
-        var paciente = await _pacienteRepository.ObtenerPorIdAsync(pacienteId);
-        if (paciente == null) return null;
-
         // Verificar en base de datos que el médico tenga al menos una cita con el paciente
         var todasLasCitas = await _citaRepository.ObtenerTodasAsync();
         var tieneCita = todasLasCitas.Any(c => c.MedicoId == medicoId && c.PacienteId == pacienteId);
@@ -55,6 +52,9 @@ public class HistorialClinicoService : IHistorialClinicoService
         if (!tieneCita)
             throw new UnauthorizedAccessException(
                 "El médico no tiene citas registradas con este paciente.");
+
+        var paciente = await _pacienteRepository.ObtenerPorIdAsync(pacienteId);
+        if (paciente == null) return null;
 
         // Obtener TODAS las atenciones del paciente (historial completo, no solo las de este médico)
         var todasLasAtenciones = await _atencionMedicaRepository.ObtenerTodasAsync();
@@ -127,6 +127,10 @@ public class HistorialClinicoService : IHistorialClinicoService
             };
         }
 
+        var motivoConsulta = !string.IsNullOrWhiteSpace(a.MotivoConsulta)
+            ? a.MotivoConsulta.Trim()
+            : (a.Cita?.MotivoConsulta?.Trim() ?? string.Empty);
+
         return new HistorialAtencionDto
         {
             AtencionMedicaId = a.Id,
@@ -135,7 +139,7 @@ public class HistorialClinicoService : IHistorialClinicoService
             MedicoId = a.MedicoId,
             MedicoNombre = $"{a.Medico.Nombres} {a.Medico.Apellidos}",
             EspecialidadNombre = a.Cita?.Especialidad?.Nombre ?? string.Empty,
-            MotivoConsulta = a.MotivoConsulta,
+            MotivoConsulta = motivoConsulta,
             Anamnesis = a.Anamnesis,
             ExamenFisico = a.ExamenFisico,
             Indicaciones = a.Indicaciones,

@@ -4,6 +4,8 @@ export interface User {
   rol: string;
   pacienteId?: number | null;
   medicoId?: number | null;
+  nombreCompleto?: string | null;
+  especialidad?: string | null;
 }
 
 export interface LoginRequest {

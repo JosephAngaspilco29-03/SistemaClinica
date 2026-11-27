@@ -27,6 +27,10 @@ public class UsuarioRepository : IUsuarioRepository
     public async Task<Usuario?> ObtenerPorNombreUsuarioAsync(string nombreUsuario)
     {
         return await _context.Usuarios
+            .Include(u => u.Paciente)
+            .Include(u => u.Medico)
+                .ThenInclude(m => m!.MedicoEspecialidades)
+                    .ThenInclude(me => me.Especialidad)
             .FirstOrDefaultAsync(u => u.NombreUsuario == nombreUsuario);
     }
 
@@ -34,6 +38,10 @@ public class UsuarioRepository : IUsuarioRepository
     {
         return await _context.Usuarios
             .AsNoTracking()
+            .Include(u => u.Paciente)
+            .Include(u => u.Medico)
+                .ThenInclude(m => m!.MedicoEspecialidades)
+                    .ThenInclude(me => me.Especialidad)
             .FirstOrDefaultAsync(u => u.Id == id);
     }
 

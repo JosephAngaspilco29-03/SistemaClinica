@@ -43,7 +43,12 @@
       } @else {
         <div class="citas-grid">
           @for (cita of citasFiltradas(); track cita.id) {
-            <div class="cita-card" [class.card-atendida]="cita.estado === 'Atendida' || !!cita.atencion" [class.card-cancelada]="cita.estado === 'Cancelada'">
+            <div class="cita-card"
+                 [class.card-hoy]="esCitaDeHoy(cita.fechaHora) && cita.estado !== 'Cancelada' && cita.estado !== 'Atendida' && !cita.atencion"
+                 [class.card-futura]="esCitaFutura(cita.fechaHora) && cita.estado !== 'Cancelada'"
+                 [class.card-historica]="esCitaHistorica(cita)"
+                 [class.card-atendida]="cita.estado === 'Atendida' || !!cita.atencion"
+                 [class.card-cancelada]="cita.estado === 'Cancelada'">
               <!-- Cabecera de la card -->
               <div class="card-head">
                 <div class="fecha-hora">
@@ -54,8 +59,13 @@
                   </div>
                 </div>
                 <div class="badges-col">
-                  <span class="badge" [ngClass]="getEstadoCitaBadge(cita.estado)">{{ cita.estado }}</span>
-                  <span class="badge" [ngClass]="getEstadoBadge(cita).clase">{{ getEstadoBadge(cita).label }}</span>
+                  <span class="periodo-tag" [ngClass]="getPeriodoBadge(cita).clase">
+                    <span class="material-icons-outlined">{{ getPeriodoBadge(cita).icon }}</span>
+                    {{ getPeriodoBadge(cita).label }}
+                  </span>
+                  <span class="badge" [ngClass]="getEstadoUnificado(cita).clase">
+                    {{ getEstadoUnificado(cita).label }}
+                  </span>
                 </div>
               </div>
 

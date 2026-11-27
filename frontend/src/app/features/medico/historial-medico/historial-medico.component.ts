@@ -151,4 +151,11 @@ export class HistorialMedicoComponent implements OnInit {
   onBusqueda(event: Event) {
     this.busqueda.set((event.target as HTMLInputElement).value);
   }
+
+  formatearMedico(nombre: string): string {
+    const limpio = (nombre ?? '').trim();
+    if (!limpio) return '';
+    if (/^dra?\.\s/i.test(limpio)) return limpio;
+    return `Dr(a). ${limpio}`;
+  }
 }
